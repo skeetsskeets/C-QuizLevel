@@ -1,0 +1,2392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C++ Debugging & OOP Mission</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+            background: #0b0e1a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background-image:
+                radial-gradient(ellipse at 20% 50%, #1a1f3a 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 50%, #1a0f2a 0%, transparent 60%),
+                linear-gradient(180deg, #0b0e1a 0%, #141829 100%);
+        }
+        #app {
+            width: 100%;
+            max-width: 880px;
+            min-height: 600px;
+            background: rgba(18, 24, 49, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 48px;
+            padding: 30px 32px 40px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(100, 140, 255, 0.12);
+            border: 1px solid rgba(100, 160, 255, 0.08);
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        #app::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 20%, rgba(60, 120, 255, 0.04) 0%, transparent 50%),
+                radial-gradient(circle at 70% 80%, rgba(180, 60, 255, 0.04) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3a4a8a;
+            border-radius: 10px;
+        }
+
+        /* ===== TYPOGRAPHY ===== */
+        h1,
+        h2,
+        h3,
+        h4 {
+            color: #f0f4ff;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+        }
+        h1 {
+            font-size: 2.8rem;
+            background: linear-gradient(135deg, #7bb8ff, #b47aff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 40px rgba(100, 140, 255, 0.15);
+            line-height: 1.1;
+        }
+        h2 {
+            font-size: 2rem;
+            color: #e8eeff;
+        }
+        h3 {
+            font-size: 1.4rem;
+            color: #c8d6ff;
+        }
+        p,
+        li,
+        label {
+            color: #bcc9f0;
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+        .text-glow {
+            text-shadow: 0 0 30px rgba(100, 160, 255, 0.15);
+        }
+
+        /* ===== LAYOUT ===== */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+            animation: fadeUp 0.5s ease;
+            width: 100%;
+        }
+        .screen.active {
+            display: flex;
+        }
+        @keyframes fadeUp {
+            0% {
+                opacity: 0;
+                transform: translateY(24px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .screen-inner {
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+        .screen-inner.wide {
+            max-width: 100%;
+        }
+
+        /* ===== HEADER / PROGRESS ===== */
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(100, 160, 255, 0.08);
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 10px;
+            position: relative;
+            z-index: 2;
+        }
+        .game-header .score-box {
+            background: rgba(60, 100, 200, 0.15);
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: 1px solid rgba(100, 160, 255, 0.15);
+            font-weight: 600;
+            color: #a8c4ff;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .game-header .score-box span {
+            color: #fff;
+            font-size: 1.2rem;
+        }
+        .game-header .level-badge {
+            background: linear-gradient(135deg, #2a3a7a, #1f2a5a);
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #b4ccff;
+            font-size: 0.95rem;
+            border: 1px solid rgba(100, 160, 255, 0.15);
+        }
+
+        .progress-wrap {
+            width: 100%;
+            height: 6px;
+            background: rgba(60, 100, 200, 0.15);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 4px 0 12px;
+            position: relative;
+            z-index: 2;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #4a7aff, #b47aff);
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 0 20px rgba(80, 140, 255, 0.25);
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 38px;
+            border: none;
+            border-radius: 60px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #fff;
+            background: linear-gradient(135deg, #3a6aff, #7a4aff);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 8px 30px rgba(60, 100, 255, 0.25);
+            letter-spacing: 0.3px;
+            position: relative;
+            overflow: hidden;
+            min-width: 140px;
+            text-decoration: none;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 14px 40px rgba(60, 100, 255, 0.35);
+        }
+        .btn:active {
+            transform: scale(0.96);
+        }
+        .btn-secondary {
+            background: rgba(60, 100, 200, 0.2);
+            box-shadow: none;
+            border: 1px solid rgba(100, 160, 255, 0.15);
+        }
+        .btn-secondary:hover {
+            background: rgba(60, 100, 200, 0.35);
+            box-shadow: 0 8px 30px rgba(60, 100, 255, 0.1);
+        }
+        .btn-success {
+            background: linear-gradient(135deg, #2acf7a, #1aaf6a);
+            box-shadow: 0 8px 30px rgba(40, 200, 120, 0.25);
+        }
+        .btn-success:hover {
+            box-shadow: 0 14px 40px rgba(40, 200, 120, 0.35);
+        }
+        .btn-gold {
+            background: linear-gradient(135deg, #f5b042, #e88a2a);
+            box-shadow: 0 8px 30px rgba(245, 176, 66, 0.25);
+            color: #1a1a2a;
+        }
+        .btn-gold:hover {
+            box-shadow: 0 14px 40px rgba(245, 176, 66, 0.35);
+        }
+        .btn-sm {
+            padding: 10px 24px;
+            font-size: 0.95rem;
+            min-width: 80px;
+        }
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* ===== CARDS / PANELS ===== */
+        .card {
+            background: rgba(26, 36, 72, 0.6);
+            border-radius: 28px;
+            padding: 28px 32px;
+            border: 1px solid rgba(100, 160, 255, 0.08);
+            backdrop-filter: blur(4px);
+            width: 100%;
+            transition: all 0.2s;
+        }
+        .card-glow {
+            box-shadow: 0 0 40px rgba(60, 100, 255, 0.05);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            width: 100%;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+        @media (max-width: 600px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* ===== LEVEL SPECIFIC ===== */
+
+        /* -- Code Scramble (Level 1) -- */
+        .scramble-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            padding: 4px 0;
+        }
+        .scramble-item {
+            background: rgba(30, 44, 88, 0.6);
+            border: 1px solid rgba(100, 160, 255, 0.10);
+            border-radius: 16px;
+            padding: 14px 22px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.05rem;
+            color: #d4e0ff;
+            cursor: grab;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        .scramble-item:hover {
+            background: rgba(40, 60, 120, 0.5);
+            border-color: rgba(100, 160, 255, 0.2);
+        }
+        .scramble-item .order-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            height: 32px;
+            border-radius: 40px;
+            background: rgba(60, 100, 200, 0.2);
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #8ab4ff;
+            border: 1px solid rgba(100, 160, 255, 0.1);
+            transition: all 0.2s;
+        }
+        .scramble-item.placed .order-num {
+            background: #2a6aff;
+            color: #fff;
+            border-color: #4a8aff;
+            box-shadow: 0 0 20px rgba(60, 100, 255, 0.2);
+        }
+        .scramble-item.dragging {
+            opacity: 0.4;
+            transform: scale(0.98);
+        }
+        .scramble-item.drag-over {
+            border-color: #4a8aff;
+            background: rgba(60, 100, 200, 0.2);
+            transform: scale(1.01);
+        }
+        .scramble-item.correct-order {
+            border-color: #2acf7a;
+            background: rgba(40, 200, 120, 0.08);
+        }
+        .scramble-item.wrong-order {
+            border-color: #ff6b6b;
+            background: rgba(255, 80, 80, 0.08);
+            animation: shake 0.4s ease;
+        }
+        @keyframes shake {
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+            20% {
+                transform: translateX(-8px);
+            }
+            40% {
+                transform: translateX(8px);
+            }
+            60% {
+                transform: translateX(-4px);
+            }
+            80% {
+                transform: translateX(4px);
+            }
+        }
+
+        .scramble-dropzone {
+            min-height: 60px;
+            border: 2px dashed rgba(100, 160, 255, 0.12);
+            border-radius: 16px;
+            padding: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            transition: all 0.2s;
+            background: rgba(20, 30, 70, 0.3);
+            width: 100%;
+        }
+        .scramble-dropzone.drag-over {
+            border-color: #4a8aff;
+            background: rgba(60, 100, 200, 0.08);
+        }
+        .scramble-dropzone .token {
+            background: rgba(40, 60, 120, 0.5);
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            color: #d4e0ff;
+            border: 1px solid rgba(100, 160, 255, 0.1);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .scramble-dropzone .token:hover {
+            background: rgba(60, 100, 200, 0.3);
+        }
+        .scramble-dropzone .token.used {
+            opacity: 0.3;
+            cursor: default;
+        }
+
+        /* -- Variable Vault (Level 2) -- */
+        .var-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 20px;
+            width: 100%;
+        }
+        @media (max-width: 500px) {
+            .var-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .var-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(20, 30, 70, 0.3);
+            padding: 8px 16px 8px 20px;
+            border-radius: 40px;
+            border: 1px solid rgba(100, 160, 255, 0.06);
+        }
+        .var-item label {
+            font-size: 0.95rem;
+            min-width: 100px;
+            color: #bcc9f0;
+        }
+        .var-item select {
+            background: rgba(10, 16, 40, 0.7);
+            border: 1px solid rgba(100, 160, 255, 0.12);
+            border-radius: 30px;
+            padding: 6px 16px;
+            color: #e8eeff;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+            flex: 1;
+            min-width: 60px;
+            transition: all 0.15s;
+        }
+        .var-item select:focus {
+            border-color: #4a8aff;
+            box-shadow: 0 0 20px rgba(60, 100, 255, 0.08);
+        }
+        .var-item select option {
+            background: #1a2448;
+            color: #e8eeff;
+        }
+        .var-item .var-label {
+            font-weight: 600;
+            color: #a8c4ff;
+            min-width: 80px;
+        }
+
+        .math-puzzle {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 20px;
+            padding: 12px 0;
+            width: 100%;
+        }
+        .math-puzzle .expr {
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            color: #d4e0ff;
+            background: rgba(20, 30, 70, 0.3);
+            padding: 6px 18px;
+            border-radius: 30px;
+        }
+        .math-puzzle input {
+            background: rgba(10, 16, 40, 0.7);
+            border: 1px solid rgba(100, 160, 255, 0.12);
+            border-radius: 30px;
+            padding: 8px 18px;
+            color: #e8eeff;
+            font-size: 1rem;
+            width: 80px;
+            text-align: center;
+            outline: none;
+            transition: all 0.15s;
+            font-family: 'Courier New', monospace;
+        }
+        .math-puzzle input:focus {
+            border-color: #4a8aff;
+            box-shadow: 0 0 20px rgba(60, 100, 255, 0.08);
+        }
+        .math-puzzle input.correct {
+            border-color: #2acf7a;
+            background: rgba(40, 200, 120, 0.08);
+        }
+        .math-puzzle input.wrong {
+            border-color: #ff6b6b;
+            background: rgba(255, 80, 80, 0.08);
+            animation: shake 0.3s ease;
+        }
+
+        /* -- Logic Lab (Level 3) -- */
+        .logic-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 16px;
+            background: rgba(20, 30, 70, 0.25);
+            border-radius: 16px;
+            border: 1px solid rgba(100, 160, 255, 0.05);
+            flex-wrap: wrap;
+        }
+        .logic-item .question-text {
+            font-weight: 500;
+            color: #d4e0ff;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+        }
+        .logic-item .btn-group {
+            display: flex;
+            gap: 8px;
+        }
+        .logic-item .btn-group .btn-tf {
+            padding: 6px 20px;
+            border-radius: 40px;
+            border: 1px solid rgba(100, 160, 255, 0.1);
+            background: rgba(20, 30, 70, 0.3);
+            color: #bcc9f0;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            min-width: 60px;
+        }
+        .logic-item .btn-group .btn-tf:hover {
+            background: rgba(60, 100, 200, 0.15);
+        }
+        .logic-item .btn-group .btn-tf.selected-true {
+            background: rgba(40, 200, 120, 0.2);
+            border-color: #2acf7a;
+            color: #8affc8;
+        }
+        .logic-item .btn-group .btn-tf.selected-false {
+            background: rgba(255, 80, 80, 0.15);
+            border-color: #ff6b6b;
+            color: #ff8a8a;
+        }
+        .logic-item .btn-group .btn-tf.correct-answer {
+            background: rgba(40, 200, 120, 0.15);
+            border-color: #2acf7a;
+        }
+        .logic-item .btn-group .btn-tf.wrong-answer {
+            background: rgba(255, 80, 80, 0.15);
+            border-color: #ff6b6b;
+        }
+        .logic-item .feedback-icon {
+            font-size: 1.4rem;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        /* Conditional door */
+        .door-choice {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            padding: 10px 0;
+            flex-wrap: wrap;
+        }
+        .door-choice .door-btn {
+            padding: 16px 40px;
+            border-radius: 24px;
+            border: 2px solid rgba(100, 160, 255, 0.1);
+            background: rgba(20, 30, 70, 0.3);
+            color: #d4e0ff;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 100px;
+            text-align: center;
+        }
+        .door-choice .door-btn:hover {
+            background: rgba(60, 100, 200, 0.15);
+            transform: scale(1.03);
+        }
+        .door-choice .door-btn.selected {
+            border-color: #4a8aff;
+            background: rgba(60, 100, 200, 0.15);
+            box-shadow: 0 0 30px rgba(60, 100, 255, 0.05);
+        }
+        .door-choice .door-btn.correct {
+            border-color: #2acf7a;
+            background: rgba(40, 200, 120, 0.1);
+        }
+        .door-choice .door-btn.wrong {
+            border-color: #ff6b6b;
+            background: rgba(255, 80, 80, 0.1);
+        }
+
+        /* -- Loop Factory (Level 4) -- */
+        .loop-question {
+            padding: 10px 0;
+            width: 100%;
+        }
+        .loop-question .code-block {
+            background: rgba(10, 16, 40, 0.6);
+            border-radius: 16px;
+            padding: 16px 22px;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            color: #c8d6ff;
+            border: 1px solid rgba(100, 160, 255, 0.06);
+            margin: 8px 0 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.7;
+        }
+        .loop-question .code-block .kw {
+            color: #ff9f7a;
+        }
+        .loop-question .code-block .num {
+            color: #7ac8ff;
+        }
+        .loop-question .code-block .str {
+            color: #8affb4;
+        }
+        .loop-question input {
+            background: rgba(10, 16, 40, 0.7);
+            border: 1px solid rgba(100, 160, 255, 0.12);
+            border-radius: 30px;
+            padding: 8px 20px;
+            color: #e8eeff;
+            font-size: 1rem;
+            width: 120px;
+            text-align: center;
+            outline: none;
+            transition: all 0.15s;
+            font-family: 'Courier New', monospace;
+        }
+        .loop-question input:focus {
+            border-color: #4a8aff;
+            box-shadow: 0 0 20px rgba(60, 100, 255, 0.08);
+        }
+        .loop-question input.correct {
+            border-color: #2acf7a;
+            background: rgba(40, 200, 120, 0.08);
+        }
+        .loop-question input.wrong {
+            border-color: #ff6b6b;
+            background: rgba(255, 80, 80, 0.08);
+            animation: shake 0.3s ease;
+        }
+
+        /* -- OOP (Level 5) -- */
+        .match-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 24px;
+            width: 100%;
+        }
+        @media (max-width: 550px) {
+            .match-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .match-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 14px;
+            background: rgba(20, 30, 70, 0.25);
+            border-radius: 16px;
+            border: 1px solid rgba(100, 160, 255, 0.05);
+            flex-wrap: wrap;
+        }
+        .match-item .term {
+            font-weight: 700;
+            color: #a8c4ff;
+            min-width: 70px;
+        }
+        .match-item select {
+            background: rgba(10, 16, 40, 0.7);
+            border: 1px solid rgba(100, 160, 255, 0.12);
+            border-radius: 30px;
+            padding: 6px 16px;
+            color: #e8eeff;
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+            flex: 1;
+            min-width: 120px;
+            transition: all 0.15s;
+        }
+        .match-item select:focus {
+            border-color: #4a8aff;
+        }
+        .match-item select option {
+            background: #1a2448;
+            color: #e8eeff;
+        }
+        .match-item .match-feedback {
+            font-size: 1.2rem;
+            min-width: 28px;
+            text-align: center;
+        }
+
+        .oop-code-block {
+            background: rgba(10, 16, 40, 0.6);
+            border-radius: 16px;
+            padding: 16px 22px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            color: #c8d6ff;
+            border: 1px solid rgba(100, 160, 255, 0.06);
+            margin: 6px 0 12px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.7;
+            width: 100%;
+        }
+        .oop-code-block .kw {
+            color: #ff9f7a;
+        }
+        .oop-code-block .type {
+            color: #7ac8ff;
+        }
+        .oop-code-block .str {
+            color: #8affb4;
+        }
+        .oop-code-block .comment {
+            color: #6a7a9a;
+            font-style: italic;
+        }
+
+        .oop-input {
+            background: rgba(10, 16, 40, 0.7);
+            border: 1px solid rgba(100, 160, 255, 0.12);
+            border-radius: 30px;
+            padding: 8px 20px;
+            color: #e8eeff;
+            font-size: 1rem;
+            width: 100%;
+            max-width: 300px;
+            outline: none;
+            transition: all 0.15s;
+            font-family: 'Courier New', monospace;
+        }
+        .oop-input:focus {
+            border-color: #4a8aff;
+            box-shadow: 0 0 20px rgba(60, 100, 255, 0.08);
+        }
+        .oop-input.correct {
+            border-color: #2acf7a;
+            background: rgba(40, 200, 120, 0.08);
+        }
+        .oop-input.wrong {
+            border-color: #ff6b6b;
+            background: rgba(255, 80, 80, 0.08);
+            animation: shake 0.3s ease;
+        }
+
+        .oop-radio-group {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 6px 0;
+        }
+        .oop-radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            padding: 8px 18px;
+            border-radius: 40px;
+            border: 1px solid rgba(100, 160, 255, 0.06);
+            background: rgba(20, 30, 70, 0.2);
+            transition: all 0.15s;
+        }
+        .oop-radio-group label:hover {
+            background: rgba(60, 100, 200, 0.08);
+        }
+        .oop-radio-group input[type="radio"] {
+            accent-color: #4a8aff;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .oop-radio-group label.selected {
+            border-color: #4a8aff;
+            background: rgba(60, 100, 200, 0.12);
+        }
+        .oop-radio-group label.correct-answer {
+            border-color: #2acf7a;
+            background: rgba(40, 200, 120, 0.08);
+        }
+        .oop-radio-group label.wrong-answer {
+            border-color: #ff6b6b;
+            background: rgba(255, 80, 80, 0.08);
+        }
+
+        /* ===== FEEDBACK ===== */
+        .feedback-box {
+            padding: 16px 24px;
+            border-radius: 20px;
+            width: 100%;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.05rem;
+            transition: all 0.3s;
+            display: none;
+        }
+        .feedback-box.show {
+            display: block;
+            animation: fadeUp 0.3s ease;
+        }
+        .feedback-box.success {
+            background: rgba(40, 200, 120, 0.10);
+            border: 1px solid rgba(40, 200, 120, 0.20);
+            color: #8affc8;
+        }
+        .feedback-box.error {
+            background: rgba(255, 80, 80, 0.10);
+            border: 1px solid rgba(255, 80, 80, 0.15);
+            color: #ff8a8a;
+        }
+        .feedback-box.info {
+            background: rgba(60, 100, 200, 0.08);
+            border: 1px solid rgba(60, 100, 200, 0.12);
+            color: #a8c4ff;
+        }
+
+        /* ===== FINAL SCREEN ===== */
+        .final-score {
+            font-size: 4.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f5b042, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 60px rgba(245, 176, 66, 0.15);
+        }
+        .final-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 14px;
+            width: 100%;
+            max-width: 500px;
+        }
+        @media (max-width: 480px) {
+            .final-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        .stat-item {
+            background: rgba(20, 30, 70, 0.3);
+            border-radius: 20px;
+            padding: 16px 12px;
+            text-align: center;
+            border: 1px solid rgba(100, 160, 255, 0.06);
+        }
+        .stat-item .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #e8eeff;
+        }
+        .stat-item .stat-label {
+            font-size: 0.85rem;
+            color: #8899bb;
+            margin-top: 4px;
+        }
+        .badge-grid {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 8px 0;
+        }
+        .badge-item {
+            background: rgba(60, 100, 200, 0.08);
+            border-radius: 40px;
+            padding: 6px 18px 6px 14px;
+            border: 1px solid rgba(100, 160, 255, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: #bcc9f0;
+        }
+        .badge-item .badge-icon {
+            font-size: 1.4rem;
+        }
+        .badge-item.locked {
+            opacity: 0.3;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 700px) {
+            #app {
+                padding: 20px 16px 30px;
+                border-radius: 32px;
+            }
+            h1 {
+                font-size: 2.2rem;
+            }
+            h2 {
+                font-size: 1.6rem;
+            }
+            .card {
+                padding: 20px 18px;
+            }
+            .btn {
+                padding: 12px 28px;
+                font-size: 1rem;
+                min-width: 100px;
+            }
+            .game-header .score-box {
+                font-size: 0.85rem;
+                padding: 4px 14px;
+            }
+            .game-header .level-badge {
+                font-size: 0.8rem;
+                padding: 4px 14px;
+            }
+            .scramble-item {
+                font-size: 0.9rem;
+                padding: 10px 16px;
+            }
+            .var-item label {
+                min-width: 70px;
+                font-size: 0.85rem;
+            }
+            .logic-item {
+                padding: 8px 12px;
+            }
+            .logic-item .question-text {
+                font-size: 0.9rem;
+            }
+            .door-choice .door-btn {
+                padding: 12px 24px;
+                font-size: 1rem;
+                min-width: 70px;
+            }
+            .match-item {
+                padding: 6px 12px;
+            }
+            .final-score {
+                font-size: 3.2rem;
+            }
+            .final-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        @media (max-width: 450px) {
+            #app {
+                padding: 14px 10px 22px;
+                border-radius: 24px;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+            .card {
+                padding: 14px 12px;
+            }
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+                min-width: 70px;
+            }
+            .grid-3 {
+                grid-template-columns: 1fr 1fr;
+            }
+            .scramble-item {
+                font-size: 0.8rem;
+                padding: 8px 12px;
+            }
+            .var-grid {
+                grid-template-columns: 1fr;
+            }
+            .var-item {
+                padding: 6px 12px;
+            }
+            .math-puzzle input {
+                width: 60px;
+            }
+        }
+
+        /* ===== MISC ===== */
+        .mt-8 {
+            margin-top: 8px;
+        }
+        .mt-16 {
+            margin-top: 16px;
+        }
+        .mb-8 {
+            margin-bottom: 8px;
+        }
+        .gap-8 {
+            gap: 8px;
+        }
+        .gap-12 {
+            gap: 12px;
+        }
+        .flex-center {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .flex-wrap {
+            flex-wrap: wrap;
+        }
+        .w-full {
+            width: 100%;
+        }
+        .text-center {
+            text-align: center;
+        }
+        .text-muted {
+            color: #6a7a9a;
+        }
+        .text-success {
+            color: #8affc8;
+        }
+        .text-error {
+            color: #ff8a8a;
+        }
+        .text-gold {
+            color: #f5b042;
+        }
+        .emoji-lg {
+            font-size: 2.8rem;
+        }
+        .emoji-xl {
+            font-size: 4rem;
+        }
+        .mt-4 {
+            margin-top: 4px;
+        }
+
+        .code-tag {
+            display: inline-block;
+            background: rgba(10, 16, 40, 0.5);
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #c8d6ff;
+            border: 1px solid rgba(100, 160, 255, 0.06);
+        }
+
+        /* confetti placeholder */
+        .confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+            overflow: hidden;
+        }
+        .confetti-piece {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            0% {
+                opacity: 1;
+                transform: translateY(-10px) rotate(0deg) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(110vh) rotate(720deg) scale(0.3);
+            }
+        }
+
+        /* Instruction box */
+        .instruction-box {
+            background: rgba(20, 30, 70, 0.25);
+            border-radius: 20px;
+            padding: 16px 22px;
+            border-left: 4px solid #4a8aff;
+            width: 100%;
+        }
+        .instruction-box p {
+            margin: 0;
+            font-size: 0.98rem;
+        }
+        .instruction-box .icon {
+            font-size: 1.6rem;
+            margin-right: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- ===== HEADER ===== -->
+        <div class="game-header" id="gameHeader">
+            <div class="level-badge" id="levelBadge">🏁 START</div>
+            <div class="score-box">⭐ SCORE <span id="scoreDisplay">0</span></div>
+        </div>
+        <div class="progress-wrap">
+            <div class="progress-bar" id="progressBar" style="width:0%"></div>
+        </div>
+
+        <!-- ===== SCREENS ===== -->
+
+        <!-- START -->
+        <div class="screen active" id="screenStart">
+            <div class="screen-inner text-center">
+                <div class="emoji-xl" style="margin-bottom:-4px;">🚀</div>
+                <h1>C++ Debugging &amp; OOP Mission</h1>
+                <p style="font-size:1.2rem;color:#a8c4ff;margin-top:-4px;">The Ultimate C++ Puzzle</p>
+                <div style="background:rgba(20,30,70,0.25);border-radius:40px;padding:6px 24px;border:1px solid rgba(100,160,255,0.06);margin:4px 0 10px;">
+                    <span style="color:#6a8aba;">⚡</span>
+                    <span style="color:#bcc9f0;font-size:0.9rem;">5 Levels · 20+ Challenges</span>
+                </div>
+                <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:12px 0 6px;">
+                    <span style="background:rgba(60,100,200,0.08);padding:4px 16px;border-radius:30px;font-size:0.85rem;color:#8899bb;">🧩 Code Scramble</span>
+                    <span style="background:rgba(60,100,200,0.08);padding:4px 16px;border-radius:30px;font-size:0.85rem;color:#8899bb;">📦 Variables</span>
+                    <span style="background:rgba(60,100,200,0.08);padding:4px 16px;border-radius:30px;font-size:0.85rem;color:#8899bb;">🧠 Logic</span>
+                    <span style="background:rgba(60,100,200,0.08);padding:4px 16px;border-radius:30px;font-size:0.85rem;color:#8899bb;">🔄 Loops</span>
+                    <span style="background:rgba(60,100,200,0.08);padding:4px 16px;border-radius:30px;font-size:0.85rem;color:#8899bb;">🏛️ OOP</span>
+                </div>
+                <button class="btn btn-gold" id="btnStart" style="margin-top:12px;">⚡ START MISSION</button>
+                <p style="font-size:0.85rem;color:#5a6a8a;margin-top:6px;">C++ Basics · Variables · I/O · Operators · Conditions · Loops · OOP</p>
+            </div>
+        </div>
+
+        <!-- INTRO -->
+        <div class="screen" id="screenIntro">
+            <div class="screen-inner">
+                <h2>🎯 Mission Briefing</h2>
+                <div class="card">
+                    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;">
+                        <span style="font-size:2.4rem;">🕵️</span>
+                        <div>
+                            <p style="font-weight:600;color:#d4e0ff;font-size:1.05rem;">Welcome, Code Detective!</p>
+                            <p>Your mission: Master C++ fundamentals through a series of puzzles. Each level unlocks new skills.</p>
+                        </div>
+                    </div>
+                    <div class="instruction-box" style="margin-top:14px;">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <span class="icon">📖</span>
+                            <div>
+                                <p style="font-weight:600;color:#d4e0ff;">How to Play</p>
+                                <ul style="margin:4px 0 0 18px;font-size:0.95rem;color:#bcc9f0;">
+                                    <li>Read each challenge carefully</li>
+                                    <li>Complete the task to earn <span style="color:#f5b042;">⭐ points</span></li>
+                                    <li>You can retry puzzles until you get them right</li>
+                                    <li>Unlock all 5 levels to become a C++ Master</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn" id="btnBegin">🔓 BEGIN LEVEL 1</button>
+            </div>
+        </div>
+
+        <!-- LEVEL 1: Code Scramble -->
+        <div class="screen" id="screenLevel1">
+            <div class="screen-inner wide">
+                <div style="display:flex;justify-content:space-between;align-items:center;width:100%;flex-wrap:wrap;gap:6px;">
+                    <h3 style="color:#7ac8ff;">🧩 Level 1: C++ Starter Vault</h3>
+                    <span style="font-size:0.85rem;color:#8899bb;">Puzzle 2 — Code Scramble</span>
+                </div>
+                <p style="font-size:0.95rem;color:#bcc9f0;text-align:center;margin:-4px 0 4px;">Put the code lines in the correct order.</p>
+                <div class="card">
+                    <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+                        <div class="scramble-dropzone" id="scrambleDropzone">
+                            <span style="color:#5a6a8a;font-size:0.9rem;width:100%;text-align:center;padding:8px 0;" id="dropzonePlaceholder">⬇️ Drag lines into the correct order below</span>
+                        </div>
+                        <div class="scramble-list" id="scrambleList"></div>
+                        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:4px;">
+                            <button class="btn btn-sm btn-secondary" id="scrambleReset">🔄 Reset</button>
+                            <button class="btn btn-sm btn-success" id="scrambleCheck">✅ Check Order</button>
+                        </div>
+                        <div class="feedback-box" id="scrambleFeedback"></div>
+                    </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;width:100%;margin-top:2px;">
+                    <span style="font-size:0.85rem;color:#5a6a8a;">💡 Hint: Start with the preprocessor directive</span>
+                    <button class="btn btn-sm btn-secondary" id="level1Next" style="display:none;">➡️ Next Level</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEVEL 2: Variable Vault -->
+        <div class="screen" id="screenLevel2">
+            <div class="screen-inner wide">
+                <h3 style="color:#7ac8ff;">📦 Level 2: Variable Vault</h3>
+                <p style="font-size:0.95rem;color:#bcc9f0;text-align:center;margin:-4px 0 4px;">Identify the best data type for each value.</p>
+                <div class="card">
+                    <div class="var-grid" id="varGrid"></div>
+                    <hr style="border-color:rgba(100,160,255,0.06);margin:16px 0 12px;">
+                    <p style="font-weight:600;color:#a8c4ff;font-size:0.95rem;">🧮 Variable Detective</p>
+                    <div class="math-puzzle" id="mathPuzzle">
+                        <div style="display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;width:100%;">
+                            <span class="expr">int x = 8;</span>
+                            <span class="expr">int y = 3;</span>
+                            <span style="color:#8899bb;">→</span>
+                            <span class="expr">x + y = <input type="text" id="mathSum" placeholder="?" autocomplete="off"></span>
+                            <span style="color:#8899bb;">•</span>
+                            <span class="expr">x * y = <input type="text" id="mathProduct" placeholder="?" autocomplete="off"></span>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+                        <button class="btn btn-sm btn-success" id="varCheck">✅ Check Answers</button>
+                    </div>
+                    <div class="feedback-box" id="varFeedback"></div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;width:100%;margin-top:2px;">
+                    <button class="btn btn-sm btn-secondary" id="level2Next" style="display:none;">➡️ Next Level</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEVEL 3: Logic Lab -->
+        <div class="screen" id="screenLevel3">
+            <div class="screen-inner wide">
+                <h3 style="color:#7ac8ff;">🧠 Level 3: Logic Lab</h3>
+                <p style="font-size:0.95rem;color:#bcc9f0;text-align:center;margin:-4px 0 4px;">Write TRUE or FALSE for each expression.</p>
+                <div class="card">
+                    <div id="logicQuestions" style="display:flex;flex-direction:column;gap:10px;width:100%;"></div>
+                    <hr style="border-color:rgba(100,160,255,0.06);margin:16px 0 12px;">
+                    <p style="font-weight:600;color:#a8c4ff;font-size:0.95rem;">🚪 Which Door?</p>
+                    <div style="background:rgba(10,16,40,0.4);border-radius:16px;padding:12px 16px;font-family:'Courier New',monospace;font-size:0.95rem;color:#c8d6ff;border:1px solid rgba(100,160,255,0.06);margin-bottom:10px;">
+                        int score = 75;<br>
+                        <span style="color:#ff9f7a;">if</span> (score &gt;= 50) {<br>
+                        &nbsp;&nbsp;cout &lt;&lt; <span style="color:#8affb4;">"PASS"</span>;<br>
+                        } <span style="color:#ff9f7a;">else</span> {<br>
+                        &nbsp;&nbsp;cout &lt;&lt; <span style="color:#8affb4;">"FAIL"</span>;<br>
+                        }
+                    </div>
+                    <div class="door-choice" id="doorChoice">
+                        <button class="door-btn" data-value="PASS">🟢 PASS</button>
+                        <button class="door-btn" data-value="FAIL">🔴 FAIL</button>
+                    </div>
+                    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px;">
+                        <button class="btn btn-sm btn-success" id="logicCheck">✅ Check Answers</button>
+                    </div>
+                    <div class="feedback-box" id="logicFeedback"></div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;width:100%;margin-top:2px;">
+                    <button class="btn btn-sm btn-secondary" id="level3Next" style="display:none;">➡️ Next Level</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEVEL 4: Loop Factory -->
+        <div class="screen" id="screenLevel4">
+            <div class="screen-inner wide">
+                <h3 style="color:#7ac8ff;">🔄 Level 4: Loop Factory</h3>
+                <p style="font-size:0.95rem;color:#bcc9f0;text-align:center;margin:-4px 0 4px;">Analyze the loops and predict the output.</p>
+                <div class="card">
+                    <div class="loop-question">
+                        <p style="font-weight:600;color:#a8c4ff;">🔁 Puzzle 7: Count the repetitions</p>
+                        <div class="code-block">
+                            <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">1</span>; i &lt;= <span class="num">5</span>; i++) {<br>
+                            &nbsp;&nbsp;cout &lt;&lt; <span class="str">"Hello"</span>;<br>
+                            }
+                        </div>
+                        <p style="color:#bcc9f0;">How many times will <span class="code-tag">"Hello"</span> be printed?</p>
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;">
+                            <span style="color:#8899bb;">Answer:</span>
+                            <input type="text" id="loopCount" placeholder="number" autocomplete="off" style="width:80px;">
+                            <span style="color:#8899bb;font-size:0.9rem;">times</span>
+                        </div>
+                    </div>
+                    <hr style="border-color:rgba(100,160,255,0.06);margin:16px 0 12px;">
+                    <div class="loop-question">
+                        <p style="font-weight:600;color:#a8c4ff;">🔮 Puzzle 8: Predict the Output</p>
+                        <div class="code-block">
+                            <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">2</span>; i &lt;= <span class="num">10</span>; i += <span class="num">2</span>) {<br>
+                            &nbsp;&nbsp;cout &lt;&lt; i &lt;&lt; <span class="str">" "</span>;<br>
+                            }
+                        </div>
+                        <p style="color:#bcc9f0;">What is the output?</p>
+                        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px;">
+                            <span style="color:#8899bb;">Output:</span>
+                            <input type="text" id="loopOutput" placeholder="e.g. 2 4 6" autocomplete="off" style="width:200px;text-align:left;padding:8px 18px;">
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px;">
+                        <button class="btn btn-sm btn-success" id="loopCheck">✅ Check Answers</button>
+                    </div>
+                    <div class="feedback-box" id="loopFeedback"></div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;width:100%;margin-top:2px;">
+                    <button class="btn btn-sm btn-secondary" id="level4Next" style="display:none;">➡️ Next Level</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- LEVEL 5: OOP Headquarters -->
+        <div class="screen" id="screenLevel5">
+            <div class="screen-inner wide">
+                <h3 style="color:#7ac8ff;">🏛️ Level 5: OOP Headquarters</h3>
+                <p style="font-size:0.95rem;color:#bcc9f0;text-align:center;margin:-4px 0 4px;">Match terms, identify blueprints, and create objects.</p>
+                <div class="card">
+                    <p style="font-weight:600;color:#a8c4ff;">🧩 Puzzle 9: OOP Matching</p>
+                    <div class="match-grid" id="matchGrid"></div>
+                    <hr style="border-color:rgba(100,160,255,0.06);margin:16px 0 12px;">
+                    <p style="font-weight:600;color:#a8c4ff;">🧩 Puzzle 10: Blueprint or Object</p>
+                    <div class="oop-code-block">
+                        <span class="kw">class</span> <span class="type">Student</span> {<br>
+                        <span class="kw">public</span>:<br>
+                        &nbsp;&nbsp;<span class="type">string</span> name;<br>
+                        &nbsp;&nbsp;<span class="kw">int</span> age;<br>
+                        };
+                    </div>
+                    <p style="color:#bcc9f0;">Is <span class="code-tag">Student</span> a Class or an Object?</p>
+                    <div class="oop-radio-group" id="classVsObject">
+                        <label><input type="radio" name="classObj" value="Class"> 🏛️ Class</label>
+                        <label><input type="radio" name="classObj" value="Object"> 📦 Object</label>
+                        <label><input type="radio" name="classObj" value="Variable"> 📊 Variable</label>
+                        <label><input type="radio" name="classObj" value="Function"> ⚙️ Function</label>
+                    </div>
+                    <hr style="border-color:rgba(100,160,255,0.06);margin:16px 0 12px;">
+                    <p style="font-weight:600;color:#a8c4ff;">🧩 Puzzle 11: Create an Object</p>
+                    <p style="color:#bcc9f0;">Write code to create an object called <span class="code-tag">student1</span> from the <span class="code-tag">Student</span> class.</p>
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 8px;">
+                        <input type="text" id="oopCreate" placeholder="Student student1;" autocomplete="off" style="flex:1;min-width:200px;background:rgba(10,16,40,0.7);border:1px solid rgba(100,160,255,0.12);border-radius:30px;padding:8px 20px;color:#e8eeff;font-family:'Courier New',monospace;outline:none;">
+                    </div>
+                    <hr style="border-color:rgba(100,160,255,0.06);margin:16px 0 12px;">
+                    <p style="font-weight:600;color:#a8c4ff;">🧩 Puzzle 12: Give the Object Data</p>
+                    <p style="color:#bcc9f0;">Set the <span class="code-tag">name</span> attribute of <span class="code-tag">student1</span> to <span class="code-tag">"Alex"</span>.</p>
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 8px;">
+                        <input type="text" id="oopSetName" placeholder='student1.name = "Alex";' autocomplete="off" style="flex:1;min-width:240px;background:rgba(10,16,40,0.7);border:1px solid rgba(100,160,255,0.12);border-radius:30px;padding:8px 20px;color:#e8eeff;font-family:'Courier New',monospace;outline:none;">
+                    </div>
+                    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px;">
+                        <button class="btn btn-sm btn-success" id="oopCheck">✅ Check Answers</button>
+                    </div>
+                    <div class="feedback-box" id="oopFeedback"></div>
+                </div>
+                <div style="display:flex;justify-content:flex-end;width:100%;margin-top:2px;">
+                    <button class="btn btn-sm btn-gold" id="level5Finish" style="display:none;">🏆 FINISH MISSION</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- FINAL -->
+        <div class="screen" id="screenFinal">
+            <div class="screen-inner text-center">
+                <div class="emoji-xl" id="finalEmoji">🏆</div>
+                <h2 style="color:#f0f4ff;">Mission Complete!</h2>
+                <div class="final-score" id="finalScoreDisplay">0</div>
+                <p style="font-size:1.1rem;color:#bcc9f0;" id="finalMessage">You're a C++ Master!</p>
+                <div class="final-stats" id="finalStats">
+                    <div class="stat-item"><div class="stat-value" id="finalLevels">0/5</div><div class="stat-label">Levels Unlocked</div></div>
+                    <div class="stat-item"><div class="stat-value" id="finalCorrect">0</div><div class="stat-label">Correct Answers</div></div>
+                </div>
+                <div class="badge-grid" id="badgeGrid">
+                    <span class="badge-item"><span class="badge-icon">🧩</span> Scrambler</span>
+                    <span class="badge-item"><span class="badge-icon">📦</span> Vault Keeper</span>
+                    <span class="badge-item"><span class="badge-icon">🧠</span> Logic Master</span>
+                    <span class="badge-item"><span class="badge-icon">🔄</span> Loop Pro</span>
+                    <span class="badge-item"><span class="badge-icon">🏛️</span> OOP Architect</span>
+                </div>
+                <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+                    <button class="btn btn-gold" id="btnRestart">🔄 Play Again</button>
+                </div>
+                <p style="font-size:0.85rem;color:#5a6a8a;margin-top:8px;">💡 Review your answers and keep coding!</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="confetti-container" id="confettiContainer"></div>
+
+    <script>
+        // ============================================================
+        //  GAME STATE (no lives)
+        // ============================================================
+        const state = {
+            currentScreen: 'start',
+            score: 0,
+            level: 0, // 0=start, 1-5
+            levelScores: [0, 0, 0, 0, 0],
+            levelCompleted: [false, false, false, false, false],
+            totalQuestions: 0,
+            correctAnswers: 0,
+            // per-level data
+            level1Order: [],
+            level2Selections: {},
+            level2Math: { sum: '', product: '' },
+            level3Selections: {},
+            level3Door: null,
+            level4Count: '',
+            level4Output: '',
+            level5Matches: {},
+            level5ClassObj: null,
+            level5Create: '',
+            level5SetName: '',
+            level1Checked: false,
+            level1Correct: false,
+            level2Checked: false,
+            level2Correct: false,
+            level3Checked: false,
+            level3Correct: false,
+            level4Checked: false,
+            level4Correct: false,
+            level5Checked: false,
+            level5Correct: false,
+        };
+
+        // ============================================================
+        //  DATA
+        // ============================================================
+        const SCRAMBLE_LINES = [
+            '#include <iostream>',
+            'int main() {',
+            'cout << "Welcome!";',
+            'return 0;',
+            '}'
+        ];
+        const CORRECT_ORDER = [0, 1, 2, 3, 4];
+
+        const VAR_QUESTIONS = [
+            { id: 'age', label: 'Student age', options: ['int', 'double', 'char', 'string', 'bool'], correct: 'int' },
+            { id: 'temp', label: 'Temperature', options: ['int', 'double', 'char', 'string', 'bool'], correct: 'double' },
+            { id: 'letter', label: 'First letter of a name', options: ['int', 'double', 'char', 'string', 'bool'],
+            correct: 'char' },
+            { id: 'fullname', label: "Student's full name", options: ['int', 'double', 'char', 'string', 'bool'],
+                correct: 'string' },
+            { id: 'correct', label: 'Is the answer correct?', options: ['int', 'double', 'char', 'string', 'bool'],
+                correct: 'bool' },
+            { id: 'books', label: 'Number of books', options: ['int', 'double', 'char', 'string', 'bool'], correct: 'int' },
+            { id: 'price', label: 'Price of a product', options: ['int', 'double', 'char', 'string', 'bool'],
+            correct: 'double' },
+        ];
+
+        const LOGIC_QUESTIONS = [
+            { id: 'q1', expr: '5 > 2', correct: 'TRUE' },
+            { id: 'q2', expr: '10 < 4', correct: 'FALSE' },
+            { id: 'q3', expr: '7 == 7', correct: 'TRUE' },
+            { id: 'q4', expr: '8 != 8', correct: 'FALSE' },
+            { id: 'q5', expr: '6 >= 6', correct: 'TRUE' },
+            { id: 'q6', expr: '3 <= 2', correct: 'FALSE' },
+        ];
+
+        const MATCH_TERMS = [
+            { id: 'class', term: 'Class', options: ['A. an action or behavior', 'B. A blueprint', 'C. A "real instance"',
+                    'D. Data/property'
+                ], correct: 'B. A blueprint' },
+            { id: 'object', term: 'Object', options: ['A. an action or behavior', 'B. A blueprint',
+                    'C. A "real instance"', 'D. Data/property'
+                ], correct: 'C. A "real instance"' },
+            { id: 'attribute', term: 'Attribute', options: ['A. an action or behavior', 'B. A blueprint',
+                    'C. A "real instance"', 'D. Data/property'
+                ], correct: 'D. Data/property' },
+            { id: 'method', term: 'Method', options: ['A. an action or behavior', 'B. A blueprint',
+                    'C. A "real instance"', 'D. Data/property'
+                ], correct: 'A. an action or behavior' },
+        ];
+
+        // ============================================================
+        //  DOM REFS
+        // ============================================================
+        const $ = (id) => document.getElementById(id);
+        const screens = {
+            start: $('screenStart'),
+            intro: $('screenIntro'),
+            level1: $('screenLevel1'),
+            level2: $('screenLevel2'),
+            level3: $('screenLevel3'),
+            level4: $('screenLevel4'),
+            level5: $('screenLevel5'),
+            final: $('screenFinal'),
+        };
+
+        // ============================================================
+        //  HELPERS
+        // ============================================================
+        function showScreen(name) {
+            Object.keys(screens).forEach(k => screens[k].classList.toggle('active', k === name));
+            state.currentScreen = name;
+            updateHeader();
+        }
+
+        function updateHeader() {
+            const levelNames = ['START', 'INTRO', 'LEVEL 1', 'LEVEL 2', 'LEVEL 3', 'LEVEL 4', 'LEVEL 5', 'FINAL'];
+            const idx = state.currentScreen === 'start' ? 0 :
+                state.currentScreen === 'intro' ? 1 :
+                state.currentScreen === 'level1' ? 2 :
+                state.currentScreen === 'level2' ? 3 :
+                state.currentScreen === 'level3' ? 4 :
+                state.currentScreen === 'level4' ? 5 :
+                state.currentScreen === 'level5' ? 6 :
+                state.currentScreen === 'final' ? 7 : 0;
+            $('levelBadge').textContent = `🏁 ${levelNames[idx]}`;
+            $('scoreDisplay').textContent = state.score;
+
+            // Progress
+            const pct = Math.min(100, (state.levelCompleted.filter(Boolean).length / 5) * 100);
+            $('progressBar').style.width = pct + '%';
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function showFeedback(id, message, type) {
+            const el = $(id);
+            el.textContent = message;
+            el.className = 'feedback-box show ' + type;
+        }
+
+        function hideFeedback(id) {
+            const el = $(id);
+            el.className = 'feedback-box';
+            el.textContent = '';
+        }
+
+        function addScore(pts) {
+            state.score += pts;
+            updateHeader();
+        }
+
+        function triggerConfetti() {
+            const container = $('confettiContainer');
+            const colors = ['#f5b042', '#ff6b6b', '#4a8aff', '#2acf7a', '#b47aff', '#ff9f7a', '#7ac8ff'];
+            for (let i = 0; i < 80; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + '%';
+                piece.style.top = '-10px';
+                piece.style.width = (6 + Math.random() * 10) + 'px';
+                piece.style.height = (6 + Math.random() * 10) + 'px';
+                piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                piece.style.animationDuration = (2 + Math.random() * 3) + 's';
+                piece.style.animationDelay = (Math.random() * 1.2) + 's';
+                piece.style.transform = 'rotate(' + (Math.random() * 360) + 'deg)';
+                container.appendChild(piece);
+                setTimeout(() => piece.remove(), 5000);
+            }
+        }
+
+        // ============================================================
+        //  LEVEL 1: CODE SCRAMBLE (drag & drop reorder)
+        // ============================================================
+        let scrambleItems = [];
+        let scrambleDragging = null;
+        let scrambleDragOver = null;
+
+        function initLevel1() {
+            // Reset
+            state.level1Order = [];
+            state.level1Checked = false;
+            state.level1Correct = false;
+            $('level1Next').style.display = 'none';
+            hideFeedback('scrambleFeedback');
+
+            // Start with shuffled order
+            const indices = [0, 1, 2, 3, 4];
+            shuffleArray(indices);
+            scrambleItems = indices;
+            renderScramble();
+            updateScrambleDropzone();
+        }
+
+        function renderScramble() {
+            const list = $('scrambleList');
+            list.innerHTML = '';
+            scrambleItems.forEach((idx, pos) => {
+                const div = document.createElement('div');
+                div.className = 'scramble-item';
+                div.dataset.index = idx;
+                div.dataset.pos = pos;
+                div.draggable = true;
+
+                const numSpan = document.createElement('span');
+                numSpan.className = 'order-num';
+                numSpan.textContent = pos + 1;
+                div.appendChild(numSpan);
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = SCRAMBLE_LINES[idx];
+                div.appendChild(textSpan);
+
+                // Drag events
+                div.addEventListener('dragstart', (e) => {
+                    scrambleDragging = pos;
+                    div.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', pos);
+                });
+                div.addEventListener('dragend', () => {
+                    div.classList.remove('dragging');
+                    document.querySelectorAll('.scramble-item.drag-over').forEach(el => el.classList.remove(
+                    'drag-over'));
+                });
+                div.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    document.querySelectorAll('.scramble-item.drag-over').forEach(el => el.classList.remove(
+                        'drag-over'));
+                    div.classList.add('drag-over');
+                    scrambleDragOver = pos;
+                });
+                div.addEventListener('dragleave', () => {
+                    div.classList.remove('drag-over');
+                });
+                div.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    div.classList.remove('drag-over');
+                    const from = parseInt(e.dataTransfer.getData('text/plain'));
+                    if (from !== pos) {
+                        // Swap
+                        const temp = scrambleItems[from];
+                        scrambleItems[from] = scrambleItems[pos];
+                        scrambleItems[pos] = temp;
+                        renderScramble();
+                        updateScrambleDropzone();
+                        // Reset feedback
+                        hideFeedback('scrambleFeedback');
+                        state.level1Checked = false;
+                        state.level1Correct = false;
+                        $('level1Next').style.display = 'none';
+                        document.querySelectorAll('.scramble-item').forEach(el => {
+                            el.classList.remove('correct-order', 'wrong-order');
+                        });
+                    }
+                });
+
+                // Touch support
+                let touchStartPos = null;
+                div.addEventListener('touchstart', (e) => {
+                    touchStartPos = pos;
+                    div.classList.add('dragging');
+                }, { passive: true });
+                div.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    const touch = e.touches[0];
+                    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+                    if (el && el.closest) {
+                        const target = el.closest('.scramble-item');
+                        if (target && target.dataset.pos !== undefined) {
+                            const targetPos = parseInt(target.dataset.pos);
+                            if (targetPos !== touchStartPos) {
+                                // Swap
+                                const temp = scrambleItems[touchStartPos];
+                                scrambleItems[touchStartPos] = scrambleItems[targetPos];
+                                scrambleItems[targetPos] = temp;
+                                renderScramble();
+                                updateScrambleDropzone();
+                                hideFeedback('scrambleFeedback');
+                                state.level1Checked = false;
+                                state.level1Correct = false;
+                                $('level1Next').style.display = 'none';
+                                document.querySelectorAll('.scramble-item').forEach(el => el.classList.remove(
+                                    'correct-order', 'wrong-order'));
+                                touchStartPos = targetPos;
+                            }
+                        }
+                    }
+                }, { passive: false });
+                div.addEventListener('touchend', () => {
+                    div.classList.remove('dragging');
+                }, { passive: true });
+
+                list.appendChild(div);
+            });
+        }
+
+        function updateScrambleDropzone() {
+            const zone = $('scrambleDropzone');
+            const placeholder = $('dropzonePlaceholder');
+            // Show the current order as a preview
+            const tokens = scrambleItems.map(idx => SCRAMBLE_LINES[idx]);
+            // Remove all children except placeholder
+            zone.innerHTML = '';
+            if (tokens.length > 0) {
+                tokens.forEach((t, i) => {
+                    const span = document.createElement('span');
+                    span.className = 'token';
+                    span.textContent = (i + 1) + '. ' + t;
+                    zone.appendChild(span);
+                });
+            } else {
+                const p = document.createElement('span');
+                p.style.color = '#5a6a8a';
+                p.style.fontSize = '0.9rem';
+                p.style.width = '100%';
+                p.style.textAlign = 'center';
+                p.style.padding = '8px 0';
+                p.textContent = '⬇️ Drag lines into the correct order below';
+                zone.appendChild(p);
+            }
+        }
+
+        function checkScramble() {
+            if (state.level1Checked) {
+                showFeedback('scrambleFeedback', 'You already completed this puzzle!', 'info');
+                return;
+            }
+
+            // Check order
+            const current = [...scrambleItems];
+            let correct = true;
+            for (let i = 0; i < current.length; i++) {
+                if (current[i] !== CORRECT_ORDER[i]) { correct = false; break; }
+            }
+
+            const items = document.querySelectorAll('.scramble-item');
+            items.forEach(el => {
+                el.classList.remove('correct-order', 'wrong-order');
+                const idx = parseInt(el.dataset.index);
+                const pos = parseInt(el.dataset.pos);
+                if (idx === CORRECT_ORDER[pos]) {
+                    el.classList.add('correct-order');
+                } else {
+                    el.classList.add('wrong-order');
+                }
+            });
+
+            if (correct) {
+                state.level1Correct = true;
+                state.level1Checked = true;
+                state.levelCompleted[0] = true;
+                state.levelScores[0] = 10;
+                addScore(10);
+                state.correctAnswers += 1;
+                showFeedback('scrambleFeedback', '✅ Perfect! Code unscrambled! +10 ⭐', 'success');
+                $('level1Next').style.display = 'inline-flex';
+                triggerConfetti();
+            } else {
+                state.level1Checked = true;
+                state.level1Correct = false;
+                showFeedback('scrambleFeedback', '❌ Not quite right. The correct order starts with #include <iostream>. Try again!',
+                    'error');
+                // Reset after 2s so they can try again
+                setTimeout(() => {
+                    if (!state.level1Correct) {
+                        state.level1Checked = false;
+                        hideFeedback('scrambleFeedback');
+                        items.forEach(el => el.classList.remove('correct-order', 'wrong-order'));
+                    }
+                }, 2500);
+            }
+            updateHeader();
+        }
+
+        // ============================================================
+        //  LEVEL 2: VARIABLE VAULT
+        // ============================================================
+        function initLevel2() {
+            state.level2Checked = false;
+            state.level2Correct = false;
+            $('level2Next').style.display = 'none';
+            hideFeedback('varFeedback');
+
+            const grid = $('varGrid');
+            grid.innerHTML = '';
+            VAR_QUESTIONS.forEach((q, idx) => {
+                const div = document.createElement('div');
+                div.className = 'var-item';
+                const label = document.createElement('label');
+                label.textContent = q.label;
+                const select = document.createElement('select');
+                select.id = 'var_' + q.id;
+                q.options.forEach(opt => {
+                    const o = document.createElement('option');
+                    o.value = opt;
+                    o.textContent = opt;
+                    select.appendChild(o);
+                });
+                select.value = state.level2Selections[q.id] || '';
+                select.addEventListener('change', () => {
+                    state.level2Selections[q.id] = select.value;
+                });
+                div.appendChild(label);
+                div.appendChild(select);
+                grid.appendChild(div);
+            });
+
+            // Math
+            $('mathSum').value = state.level2Math.sum || '';
+            $('mathProduct').value = state.level2Math.product || '';
+        }
+
+        function checkLevel2() {
+            if (state.level2Checked) {
+                showFeedback('varFeedback', 'You already completed this puzzle!', 'info');
+                return;
+            }
+
+            let allCorrect = true;
+            let totalQ = VAR_QUESTIONS.length + 2; // +2 for math
+            let correctCount = 0;
+
+            // Check vars
+            VAR_QUESTIONS.forEach(q => {
+                const sel = document.querySelector('#var_' + q.id);
+                const val = sel ? sel.value : '';
+                if (val === q.correct) {
+                    correctCount++;
+                    if (sel) sel.style.borderColor = '#2acf7a';
+                } else {
+                    allCorrect = false;
+                    if (sel) sel.style.borderColor = '#ff6b6b';
+                }
+            });
+
+            // Check math
+            const sumVal = $('mathSum').value.trim();
+            const prodVal = $('mathProduct').value.trim();
+            const sumCorrect = sumVal === '11';
+            const prodCorrect = prodVal === '24';
+            if (sumCorrect) correctCount++;
+            else allCorrect = false;
+            if (prodCorrect) correctCount++;
+            else allCorrect = false;
+
+            $('mathSum').classList.toggle('correct', sumCorrect);
+            $('mathSum').classList.toggle('wrong', !sumCorrect && sumVal !== '');
+            $('mathProduct').classList.toggle('correct', prodCorrect);
+            $('mathProduct').classList.toggle('wrong', !prodCorrect && prodVal !== '');
+
+            if (allCorrect && correctCount === totalQ) {
+                state.level2Correct = true;
+                state.level2Checked = true;
+                state.levelCompleted[1] = true;
+                state.levelScores[1] = 16;
+                addScore(16);
+                state.correctAnswers += 1;
+                showFeedback('varFeedback', '✅ Excellent! All data types and math correct! +16 ⭐', 'success');
+                $('level2Next').style.display = 'inline-flex';
+                triggerConfetti();
+            } else {
+                state.level2Checked = true;
+                state.level2Correct = false;
+                const wrong = totalQ - correctCount;
+                showFeedback('varFeedback', `❌ ${wrong} mistake(s). Review your answers and try again.`, 'error');
+                setTimeout(() => {
+                    if (!state.level2Correct) {
+                        state.level2Checked = false;
+                        hideFeedback('varFeedback');
+                        document.querySelectorAll('#varGrid select').forEach(el => el.style.borderColor = '');
+                        $('mathSum').classList.remove('correct', 'wrong');
+                        $('mathProduct').classList.remove('correct', 'wrong');
+                    }
+                }, 3000);
+            }
+            updateHeader();
+        }
+
+        // ============================================================
+        //  LEVEL 3: LOGIC LAB
+        // ============================================================
+        function initLevel3() {
+            state.level3Checked = false;
+            state.level3Correct = false;
+            state.level3Door = null;
+            $('level3Next').style.display = 'none';
+            hideFeedback('logicFeedback');
+
+            const container = $('logicQuestions');
+            container.innerHTML = '';
+            LOGIC_QUESTIONS.forEach((q, idx) => {
+                const div = document.createElement('div');
+                div.className = 'logic-item';
+                const span = document.createElement('span');
+                span.className = 'question-text';
+                span.textContent = q.expr + ' → ';
+                const btnGroup = document.createElement('div');
+                btnGroup.className = 'btn-group';
+                const btnT = document.createElement('button');
+                btnT.className = 'btn-tf';
+                btnT.textContent = 'TRUE';
+                btnT.dataset.qid = q.id;
+                btnT.dataset.value = 'TRUE';
+                const btnF = document.createElement('button');
+                btnF.className = 'btn-tf';
+                btnF.textContent = 'FALSE';
+                btnF.dataset.qid = q.id;
+                btnF.dataset.value = 'FALSE';
+                const icon = document.createElement('span');
+                icon.className = 'feedback-icon';
+                icon.id = 'logic_icon_' + q.id;
+
+                btnT.addEventListener('click', () => {
+                    if (state.level3Checked) return;
+                    btnGroup.querySelectorAll('.btn-tf').forEach(b => b.classList.remove('selected-true',
+                        'selected-false'));
+                    btnT.classList.add('selected-true');
+                    state.level3Selections[q.id] = 'TRUE';
+                });
+                btnF.addEventListener('click', () => {
+                    if (state.level3Checked) return;
+                    btnGroup.querySelectorAll('.btn-tf').forEach(b => b.classList.remove('selected-true',
+                        'selected-false'));
+                    btnF.classList.add('selected-false');
+                    state.level3Selections[q.id] = 'FALSE';
+                });
+
+                btnGroup.appendChild(btnT);
+                btnGroup.appendChild(btnF);
+                div.appendChild(span);
+                div.appendChild(btnGroup);
+                div.appendChild(icon);
+                container.appendChild(div);
+
+                // Restore selection
+                if (state.level3Selections[q.id] === 'TRUE') btnT.classList.add('selected-true');
+                if (state.level3Selections[q.id] === 'FALSE') btnF.classList.add('selected-false');
+            });
+
+            // Door
+            document.querySelectorAll('.door-btn').forEach(btn => {
+                btn.classList.remove('selected', 'correct', 'wrong');
+                if (state.level3Door === btn.dataset.value) btn.classList.add('selected');
+                btn.addEventListener('click', () => {
+                    if (state.level3Checked) return;
+                    document.querySelectorAll('.door-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    state.level3Door = btn.dataset.value;
+                });
+            });
+        }
+
+        function checkLevel3() {
+            if (state.level3Checked) {
+                showFeedback('logicFeedback', 'You already completed this puzzle!', 'info');
+                return;
+            }
+
+            let allCorrect = true;
+            let totalQ = LOGIC_QUESTIONS.length + 1; // +1 for door
+            let correctCount = 0;
+
+            // Check logic
+            LOGIC_QUESTIONS.forEach(q => {
+                const sel = state.level3Selections[q.id];
+                const icon = $('logic_icon_' + q.id);
+                if (sel === q.correct) {
+                    correctCount++;
+                    icon.textContent = '✅';
+                } else {
+                    allCorrect = false;
+                    icon.textContent = '❌';
+                }
+            });
+
+            // Door
+            const doorVal = state.level3Door;
+            const doorCorrect = doorVal === 'PASS';
+            document.querySelectorAll('.door-btn').forEach(b => {
+                b.classList.remove('correct', 'wrong');
+                if (b.dataset.value === 'PASS') b.classList.add('correct');
+                if (b.dataset.value === 'FAIL' && doorVal === 'FAIL') b.classList.add('wrong');
+                if (b.dataset.value === 'PASS' && doorVal === 'PASS') b.classList.add('correct');
+                if (b.dataset.value === 'FAIL' && doorVal === 'FAIL') b.classList.add('wrong');
+            });
+            if (doorCorrect) correctCount++;
+            else allCorrect = false;
+
+            if (allCorrect && correctCount === totalQ) {
+                state.level3Correct = true;
+                state.level3Checked = true;
+                state.levelCompleted[2] = true;
+                state.levelScores[2] = 14;
+                addScore(14);
+                state.correctAnswers += 1;
+                showFeedback('logicFeedback', '✅ Logical thinking on point! +14 ⭐', 'success');
+                $('level3Next').style.display = 'inline-flex';
+                triggerConfetti();
+            } else {
+                state.level3Checked = true;
+                state.level3Correct = false;
+                const wrong = totalQ - correctCount;
+                showFeedback('logicFeedback', `❌ ${wrong} mistake(s). Review and try again.`, 'error');
+                setTimeout(() => {
+                    if (!state.level3Correct) {
+                        state.level3Checked = false;
+                        hideFeedback('logicFeedback');
+                        document.querySelectorAll('#logicQuestions .feedback-icon').forEach(el => el.textContent =
+                            '');
+                        document.querySelectorAll('.door-btn').forEach(b => b.classList.remove('correct',
+                            'wrong'));
+                    }
+                }, 3000);
+            }
+            updateHeader();
+        }
+
+        // ============================================================
+        //  LEVEL 4: LOOP FACTORY
+        // ============================================================
+        function initLevel4() {
+            state.level4Checked = false;
+            state.level4Correct = false;
+            $('level4Next').style.display = 'none';
+            hideFeedback('loopFeedback');
+            $('loopCount').value = state.level4Count || '';
+            $('loopOutput').value = state.level4Output || '';
+            $('loopCount').classList.remove('correct', 'wrong');
+            $('loopOutput').classList.remove('correct', 'wrong');
+        }
+
+        function checkLevel4() {
+            if (state.level4Checked) {
+                showFeedback('loopFeedback', 'You already completed this puzzle!', 'info');
+                return;
+            }
+
+            const countVal = $('loopCount').value.trim();
+            const outputVal = $('loopOutput').value.trim();
+
+            const countCorrect = countVal === '5';
+            const outputCorrect = outputVal === '2 4 6 8 10' || outputVal === '2,4,6,8,10' || outputVal === '2 4 6 8 10 ' ||
+                outputVal === '2, 4, 6, 8, 10';
+
+            $('loopCount').classList.toggle('correct', countCorrect);
+            $('loopCount').classList.toggle('wrong', !countCorrect && countVal !== '');
+            $('loopOutput').classList.toggle('correct', outputCorrect);
+            $('loopOutput').classList.toggle('wrong', !outputCorrect && outputVal !== '');
+
+            if (countCorrect && outputCorrect) {
+                state.level4Correct = true;
+                state.level4Checked = true;
+                state.levelCompleted[3] = true;
+                state.levelScores[3] = 10;
+                addScore(10);
+                state.correctAnswers += 1;
+                showFeedback('loopFeedback', '✅ Loop master! +10 ⭐', 'success');
+                $('level4Next').style.display = 'inline-flex';
+                triggerConfetti();
+            } else {
+                state.level4Checked = true;
+                state.level4Correct = false;
+                let msg = '❌ ';
+                if (!countCorrect) msg += 'Count is wrong. ';
+                if (!outputCorrect) msg += 'Output is wrong. ';
+                showFeedback('loopFeedback', msg, 'error');
+                setTimeout(() => {
+                    if (!state.level4Correct) {
+                        state.level4Checked = false;
+                        hideFeedback('loopFeedback');
+                        $('loopCount').classList.remove('correct', 'wrong');
+                        $('loopOutput').classList.remove('correct', 'wrong');
+                    }
+                }, 3000);
+            }
+            updateHeader();
+        }
+
+        // ============================================================
+        //  LEVEL 5: OOP HEADQUARTERS
+        // ============================================================
+        function initLevel5() {
+            state.level5Checked = false;
+            state.level5Correct = false;
+            $('level5Finish').style.display = 'none';
+            hideFeedback('oopFeedback');
+
+            // Matching
+            const grid = $('matchGrid');
+            grid.innerHTML = '';
+            MATCH_TERMS.forEach((m, idx) => {
+                const div = document.createElement('div');
+                div.className = 'match-item';
+                const termSpan = document.createElement('span');
+                termSpan.className = 'term';
+                termSpan.textContent = m.term;
+                const select = document.createElement('select');
+                select.id = 'match_' + m.id;
+                const optDefault = document.createElement('option');
+                optDefault.value = '';
+                optDefault.textContent = '— select —';
+                select.appendChild(optDefault);
+                m.options.forEach(opt => {
+                    const o = document.createElement('option');
+                    o.value = opt;
+                    o.textContent = opt;
+                    select.appendChild(o);
+                });
+                if (state.level5Matches[m.id]) select.value = state.level5Matches[m.id];
+                select.addEventListener('change', () => {
+                    state.level5Matches[m.id] = select.value;
+                });
+                const fb = document.createElement('span');
+                fb.className = 'match-feedback';
+                fb.id = 'match_fb_' + m.id;
+                div.appendChild(termSpan);
+                div.appendChild(select);
+                div.appendChild(fb);
+                grid.appendChild(div);
+            });
+
+            // Class vs Object
+            const radios = document.querySelectorAll('input[name="classObj"]');
+            radios.forEach(r => {
+                r.checked = (state.level5ClassObj === r.value);
+                r.addEventListener('change', () => {
+                    if (r.checked) state.level5ClassObj = r.value;
+                });
+            });
+            // Show selected
+            document.querySelectorAll('.oop-radio-group label').forEach(l => {
+                l.classList.toggle('selected', l.querySelector('input')?.checked);
+            });
+
+            // Create object
+            $('oopCreate').value = state.level5Create || '';
+            $('oopCreate').classList.remove('correct', 'wrong');
+
+            // Set name
+            $('oopSetName').value = state.level5SetName || '';
+            $('oopSetName').classList.remove('correct', 'wrong');
+        }
+
+        function checkLevel5() {
+            if (state.level5Checked) {
+                showFeedback('oopFeedback', 'You already completed this puzzle!', 'info');
+                return;
+            }
+
+            let allCorrect = true;
+            let totalQ = MATCH_TERMS.length + 3; // +3 for classObj, create, set
+            let correctCount = 0;
+
+            // Matching
+            MATCH_TERMS.forEach(m => {
+                const sel = state.level5Matches[m.id];
+                const fb = $('match_fb_' + m.id);
+                if (sel === m.correct) {
+                    correctCount++;
+                    fb.textContent = '✅';
+                } else {
+                    allCorrect = false;
+                    fb.textContent = '❌';
+                }
+            });
+
+            // Class vs Object
+            const classObj = state.level5ClassObj;
+            const classCorrect = classObj === 'Class';
+            const radioLabels = document.querySelectorAll('.oop-radio-group label');
+            radioLabels.forEach(l => {
+                const inp = l.querySelector('input');
+                l.classList.remove('correct-answer', 'wrong-answer');
+                if (inp && inp.value === 'Class') l.classList.add('correct-answer');
+                if (inp && inp.checked && inp.value !== 'Class') l.classList.add('wrong-answer');
+            });
+            if (classCorrect) correctCount++;
+            else allCorrect = false;
+
+            // Create object
+            const createVal = $('oopCreate').value.trim();
+            const createCorrect = createVal === 'Student student1;' || createVal === 'Student student1' ||
+                createVal === 'student1 = new Student();' || createVal === 'Student* student1 = new Student();';
+            $('oopCreate').classList.toggle('correct', createCorrect);
+            $('oopCreate').classList.toggle('wrong', !createCorrect && createVal !== '');
+            if (createCorrect) correctCount++;
+            else allCorrect = false;
+
+            // Set name
+            const setNameVal = $('oopSetName').value.trim();
+            const setNameCorrect = setNameVal === 'student1.name = "Alex";' || setNameVal === 'student1.name="Alex";' ||
+                setNameVal === 'student1.name = "Alex"' || setNameVal === 'student1.name="Alex"';
+            $('oopSetName').classList.toggle('correct', setNameCorrect);
+            $('oopSetName').classList.toggle('wrong', !setNameCorrect && setNameVal !== '');
+            if (setNameCorrect) correctCount++;
+            else allCorrect = false;
+
+            if (allCorrect && correctCount === totalQ) {
+                state.level5Correct = true;
+                state.level5Checked = true;
+                state.levelCompleted[4] = true;
+                state.levelScores[4] = 14;
+                addScore(14);
+                state.correctAnswers += 1;
+                showFeedback('oopFeedback', '✅ OOP Architect! All concepts mastered! +14 ⭐', 'success');
+                $('level5Finish').style.display = 'inline-flex';
+                triggerConfetti();
+            } else {
+                state.level5Checked = true;
+                state.level5Correct = false;
+                const wrong = totalQ - correctCount;
+                showFeedback('oopFeedback', `❌ ${wrong} mistake(s). Review and try again.`, 'error');
+                setTimeout(() => {
+                    if (!state.level5Correct) {
+                        state.level5Checked = false;
+                        hideFeedback('oopFeedback');
+                        document.querySelectorAll('.match-feedback').forEach(el => el.textContent = '');
+                        document.querySelectorAll('.oop-radio-group label').forEach(l => l.classList.remove(
+                            'correct-answer', 'wrong-answer'));
+                        $('oopCreate').classList.remove('correct', 'wrong');
+                        $('oopSetName').classList.remove('correct', 'wrong');
+                    }
+                }, 3000);
+            }
+            updateHeader();
+        }
+
+        // ============================================================
+        //  FINAL SCREEN
+        // ============================================================
+        function showFinal() {
+            const total = state.score;
+            const maxScore = 10 + 16 + 14 + 10 + 14; // 64
+            const pct = Math.round((total / maxScore) * 100);
+
+            $('finalScoreDisplay').textContent = total;
+            $('finalLevels').textContent = state.levelCompleted.filter(Boolean).length + '/5';
+            $('finalCorrect').textContent = state.correctAnswers;
+
+            let msg = '';
+            let emoji = '';
+            if (pct >= 90) { msg = '🌟 C++ Master! You crushed it!';
+                emoji = '🏆'; } else if (pct >= 70) { msg = '💪 Great work! You\'re well on your way!';
+                emoji = '⭐'; } else if (pct >= 50) { msg = '📚 Good effort! Review the concepts and try again!';
+                emoji = '📖'; } else { msg = '🔄 Keep practicing! You\'ll get there!';
+                emoji = '💪'; }
+            $('finalMessage').textContent = msg;
+            $('finalEmoji').textContent = emoji;
+
+            // Badges
+            const badges = document.querySelectorAll('.badge-item');
+            const levelNames = ['Scrambler', 'Vault Keeper', 'Logic Master', 'Loop Pro', 'OOP Architect'];
+            badges.forEach((b, i) => {
+                b.classList.toggle('locked', !state.levelCompleted[i]);
+                if (state.levelCompleted[i]) {
+                    b.style.opacity = '1';
+                } else {
+                    b.style.opacity = '0.3';
+                }
+            });
+
+            showScreen('final');
+
+            if (pct >= 70) triggerConfetti();
+            setTimeout(() => { if (pct >= 90) triggerConfetti(); }, 800);
+
+            updateHeader();
+        }
+
+        // ============================================================
+        //  NAVIGATION
+        // ============================================================
+        function goToIntro() {
+            showScreen('intro');
+        }
+
+        function goToLevel1() {
+            showScreen('level1');
+            initLevel1();
+        }
+
+        function goToLevel2() {
+            showScreen('level2');
+            initLevel2();
+        }
+
+        function goToLevel3() {
+            showScreen('level3');
+            initLevel3();
+        }
+
+        function goToLevel4() {
+            showScreen('level4');
+            initLevel4();
+        }
+
+        function goToLevel5() {
+            showScreen('level5');
+            initLevel5();
+        }
+
+        function goToFinal() {
+            showFinal();
+        }
+
+        function restartGame() {
+            state.score = 0;
+            state.level = 0;
+            state.levelScores = [0, 0, 0, 0, 0];
+            state.levelCompleted = [false, false, false, false, false];
+            state.correctAnswers = 0;
+            state.level1Checked = false;
+            state.level1Correct = false;
+            state.level2Checked = false;
+            state.level2Correct = false;
+            state.level3Checked = false;
+            state.level3Correct = false;
+            state.level4Checked = false;
+            state.level4Correct = false;
+            state.level5Checked = false;
+            state.level5Correct = false;
+            state.level2Selections = {};
+            state.level2Math = { sum: '', product: '' };
+            state.level3Selections = {};
+            state.level3Door = null;
+            state.level4Count = '';
+            state.level4Output = '';
+            state.level5Matches = {};
+            state.level5ClassObj = null;
+            state.level5Create = '';
+            state.level5SetName = '';
+            state.level1Order = [];
+            $('confettiContainer').innerHTML = '';
+            showScreen('start');
+            updateHeader();
+        }
+
+        // ============================================================
+        //  EVENT BINDING
+        // ============================================================
+        $('btnStart').addEventListener('click', goToIntro);
+        $('btnBegin').addEventListener('click', goToLevel1);
+        $('scrambleReset').addEventListener('click', () => { initLevel1(); });
+        $('scrambleCheck').addEventListener('click', checkScramble);
+        $('level1Next').addEventListener('click', goToLevel2);
+        $('varCheck').addEventListener('click', checkLevel2);
+        $('level2Next').addEventListener('click', goToLevel3);
+        $('logicCheck').addEventListener('click', checkLevel3);
+        $('level3Next').addEventListener('click', goToLevel4);
+        $('loopCheck').addEventListener('click', checkLevel4);
+        $('level4Next').addEventListener('click', goToLevel5);
+        $('oopCheck').addEventListener('click', checkLevel5);
+        $('level5Finish').addEventListener('click', goToFinal);
+        $('btnRestart').addEventListener('click', restartGame);
+
+        // Radio visual feedback
+        document.querySelectorAll('input[name="classObj"]').forEach(r => {
+            r.addEventListener('change', () => {
+                document.querySelectorAll('.oop-radio-group label').forEach(l => {
+                    l.classList.toggle('selected', l.querySelector('input')?.checked);
+                });
+            });
+        });
+
+        // ============================================================
+        //  INIT
+        // ============================================================
+        showScreen('start');
+        updateHeader();
+
+        // Store state for math inputs
+        $('mathSum').addEventListener('input', () => {
+            state.level2Math.sum = $('mathSum').value;
+        });
+        $('mathProduct').addEventListener('input', () => {
+            state.level2Math.product = $('mathProduct').value;
+        });
+        $('loopCount').addEventListener('input', () => {
+            state.level4Count = $('loopCount').value;
+        });
+        $('loopOutput').addEventListener('input', () => {
+            state.level4Output = $('loopOutput').value;
+        });
+        $('oopCreate').addEventListener('input', () => {
+            state.level5Create = $('oopCreate').value;
+        });
+        $('oopSetName').addEventListener('input', () => {
+            state.level5SetName = $('oopSetName').value;
+        });
+
+        console.log('🚀 C++ Debugging & OOP Mission loaded!');
+        console.log('🧩 5 levels, 20+ challenges. Good luck, Code Detective!');
+    </script>
+</body>
+</html>
